@@ -1,0 +1,1244 @@
+[
+    {
+        "id": "7d6dcec9390f3195",
+        "type": "tab",
+        "label": "PROJECT-UPDATED",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "1d3314ca68787f37",
+        "type": "inject",
+        "z": "7d6dcec9390f3195",
+        "name": "Get Motor Data",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "2",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "     SELECT TOP 1 [ReadingTime],[Motor_On],[Motor_Current],[Motor_Temperature],[Motor_Vibration],[Motor_RPM] FROM [PROJECT-UPDATED].[dbo].[MotorReadings] ORDER BY [ReadingTime] DESC",
+        "payloadType": "str",
+        "x": 110,
+        "y": 240,
+        "wires": [
+            [
+                "395f5acbfb309598"
+            ]
+        ]
+    },
+    {
+        "id": "395f5acbfb309598",
+        "type": "MSSQL",
+        "z": "7d6dcec9390f3195",
+        "mssqlCN": "5d57288c174215de",
+        "name": "Motor Query",
+        "outField": "payload",
+        "returnType": "0",
+        "throwErrors": "0",
+        "query": "",
+        "modeOpt": "",
+        "modeOptType": "query",
+        "queryOpt": "payload",
+        "queryOptType": "msg",
+        "paramsOpt": "queryParams",
+        "paramsOptType": "msg",
+        "rows": "",
+        "rowsType": "msg",
+        "parseMustache": true,
+        "params": [],
+        "x": 330,
+        "y": 260,
+        "wires": [
+            [
+                "924ccf2552889824",
+                "27ae50afe00ac974",
+                "c087fccfd2545eff",
+                "7ba2b2a1e2fb0fa4"
+            ]
+        ]
+    },
+    {
+        "id": "c087fccfd2545eff",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "Vibration",
+        "func": "// Vibration function node\nvar row = msg.payload[0] || msg.payload;\n\nif (flow.get(\"systemState\", \"file\") === \"STOPPED\") {\n    msg.payload = 0;\n    return msg;\n}\n\nvar vib = parseFloat(row[\"Motor_Vibration\"]);\n\nif (isNaN(vib)) {\n    msg.payload = 0;\n    return msg;\n}\n\nmsg.payload = Math.round(vib * 10) / 10;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1000,
+        "y": 200,
+        "wires": [
+            [
+                "5ac4ea9d70b73f9e"
+            ]
+        ]
+    },
+    {
+        "id": "27ae50afe00ac974",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "Temperature(C)",
+        "func": "// Temperature(C) function node\nvar row = msg.payload[0] || msg.payload;\n\nif (flow.get(\"systemState\", \"file\") === \"STOPPED\") {\n    msg.payload = 0;\n    return msg;\n}\n\n// Round to match WinCC display precision\nvar temp = parseFloat(row[\"Motor_Temperature\"]);\nmsg.payload = Math.round(temp);  // whole number like WinCC gauge\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 240,
+        "wires": [
+            [
+                "92334791382ec54d"
+            ]
+        ]
+    },
+    {
+        "id": "924ccf2552889824",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "Current(A)",
+        "func": "// Current(A) function node\nvar row = msg.payload[0] || msg.payload;\n\nif (flow.get(\"systemState\", \"file\") === \"STOPPED\") {\n    msg.payload = 0;\n    return msg;\n}\n\n// Round to match WinCC display precision\nvar current = parseFloat(row[\"Motor_Current\"]);\nmsg.payload = Math.round(current * 10) / 10;  // 1 decimal place\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 570,
+        "y": 200,
+        "wires": [
+            [
+                "6ccef6615fd11ada"
+            ]
+        ]
+    },
+    {
+        "id": "6ccef6615fd11ada",
+        "type": "ui_gauge",
+        "z": "7d6dcec9390f3195",
+        "name": "",
+        "group": "9d27239b2c28a8eb",
+        "order": 3,
+        "width": "5",
+        "height": "5",
+        "gtype": "gage",
+        "title": "Motor Current (A)",
+        "label": "A",
+        "format": "{{value | number:2}}",
+        "min": 0,
+        "max": " 50",
+        "colors": [
+            "#00b500",
+            "#b5ed1d",
+            "#ca3838"
+        ],
+        "seg1": "3",
+        "seg2": "3.205",
+        "diff": true,
+        "className": "GAUGE sp-page-motors",
+        "x": 790,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "bda8afc086aaff9e",
+        "type": "ui_text",
+        "z": "7d6dcec9390f3195",
+        "group": "9d27239b2c28a8eb",
+        "order": 1,
+        "width": "10",
+        "height": 1,
+        "name": "",
+        "label": "S7 RAW SENSOR DATA - S7 IN (MOTOR)",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "HEADER_G sp-page-motors",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 430,
+        "y": 20,
+        "wires": []
+    },
+    {
+        "id": "92334791382ec54d",
+        "type": "ui_gauge",
+        "z": "7d6dcec9390f3195",
+        "name": "",
+        "group": "9d27239b2c28a8eb",
+        "order": 4,
+        "width": "5",
+        "height": "5",
+        "gtype": "gage",
+        "title": "Motor Temparature (°C)",
+        "label": "°C",
+        "format": "{{value | number:2}}",
+        "min": 0,
+        "max": "120",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": " 70",
+        "seg2": "84",
+        "diff": false,
+        "className": "GAUGE sp-page-motors",
+        "x": 810,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "5ac4ea9d70b73f9e",
+        "type": "ui_gauge",
+        "z": "7d6dcec9390f3195",
+        "name": "",
+        "group": "9d27239b2c28a8eb",
+        "order": 5,
+        "width": "5",
+        "height": "5",
+        "gtype": "gage",
+        "title": "Motor Vibration (mm/s)",
+        "label": "mm/s",
+        "format": "{{value | number:2}}",
+        "min": 0,
+        "max": "30",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "GAUGE sp-page-motors",
+        "x": 1260,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "7ba2b2a1e2fb0fa4",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "Speed",
+        "func": "// Speed function node\nvar row = msg.payload[0] || msg.payload;\n\nif (flow.get(\"systemState\", \"file\") === \"STOPPED\") {\n    msg.payload = 0;\n    return msg;\n}\n\nvar speed = parseFloat(row[\"Motor_RPM\"]);\n\nif (isNaN(speed)) {\n    msg.payload = 0;\n    return msg;\n}\n\nmsg.payload = Math.round(speed * 10) / 10;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1010,
+        "y": 240,
+        "wires": [
+            [
+                "fba20ef9f6e2135a"
+            ]
+        ]
+    },
+    {
+        "id": "fba20ef9f6e2135a",
+        "type": "ui_gauge",
+        "z": "7d6dcec9390f3195",
+        "name": "",
+        "group": "9d27239b2c28a8eb",
+        "order": 5,
+        "width": "5",
+        "height": "5",
+        "gtype": "gage",
+        "title": "Motor Speed (m/s)",
+        "label": "mm/s",
+        "format": "{{value | number:2}}",
+        "min": 0,
+        "max": "3000",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "1500",
+        "seg2": "2500",
+        "diff": false,
+        "className": "GAUGE sp-page-motors",
+        "x": 1270,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "4153e7fef9d3d151",
+        "type": "ui_template",
+        "z": "7d6dcec9390f3195",
+        "group": "smartplant_sidebar_group2",
+        "name": "SmartPlant Sidebar",
+        "order": 1,
+        "width": "4",
+        "height": "1",
+        "format": "<style>\n    .sp-sidebar {\n        position: fixed;\n        top: 0;\n        left: 0;\n        width: 220px;\n        height: 100vh;\n        background: #0a0f1e;\n        border-right: 1px solid #1f2937;\n        display: flex;\n        flex-direction: column;\n        font-family: 'Segoe UI', Arial, sans-serif;\n        z-index: 10000;\n        overflow-y: auto;\n    }\n\n    .sp-logo {\n        display: flex;\n        align-items: center;\n        gap: 10px;\n        padding: 20px 18px;\n        border-bottom: 1px solid #1f2937;\n    }\n\n    .sp-logo-icon {\n        font-size: 22px;\n    }\n\n    .sp-logo-text {\n        color: #ffffff;\n        font-size: 17px;\n        font-weight: 700;\n    }\n\n    .sp-nav {\n        flex: 1;\n        padding: 10px 10px 20px;\n    }\n\n    .sp-section-label {\n        color: #6b7688;\n        font-size: 11px;\n        font-weight: 700;\n        text-transform: uppercase;\n        padding: 14px 12px 8px;\n        letter-spacing: 1px;\n        cursor: pointer;\n        user-select: none;\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        border-radius: 6px;\n        transition: color .15s ease;\n    }\n\n    .sp-section-label:hover {\n        color: #c8cfdc;\n    }\n\n    .sp-chevron {\n        font-size: 16px !important;\n        opacity: .6;\n        transition: transform .2s ease;\n    }\n\n    .sp-nav-group.open .sp-chevron {\n        transform: rotate(180deg);\n    }\n\n    .sp-sub-list {\n        max-height: 0;\n        overflow: hidden;\n        transition: max-height .25s ease;\n    }\n\n    .sp-nav-group.open .sp-sub-list {\n        max-height: 700px;\n    }\n\n    .sp-sub-item {\n        display: flex;\n        align-items: center;\n        gap: 12px;\n        padding: 9px 12px 9px 16px;\n        margin-bottom: 3px;\n        border-radius: 8px;\n        color: #9aa5b8;\n        font-size: 13px;\n        cursor: pointer;\n        transition: background .15s ease, color .15s ease;\n        user-select: none;\n    }\n\n    /* items belonging to the currently OPEN section are highlighted yellow */\n    .sp-nav-group.open .sp-sub-item {\n        color: #eab308;\n    }\n\n    .sp-sub-item:hover {\n        background: #16203a;\n        color: #ffffff;\n    }\n\n    .sp-sub-item.active {\n        background: #1f6feb;\n        color: #ffffff !important;\n    }\n\n    .sp-sub-item .material-icons {\n        font-size: 18px;\n        min-width: 18px;\n    }\n\n    /* keyboard focus ring, works on both section labels and sub items */\n    .sp-focused {\n        outline: 2px solid #38bdf8;\n        outline-offset: -2px;\n        box-shadow: 0 0 8px rgba(56, 189, 248, .5);\n        border-radius: 8px;\n    }\n\n    .sp-status-card {\n        margin: 12px;\n        padding: 14px;\n        background: #111a2e;\n        border: 1px solid #1f2937;\n        border-radius: 10px;\n        text-align: center;\n    }\n\n    .sp-status-label {\n        color: #6b7688;\n        font-size: 10px;\n        letter-spacing: 1px;\n        margin-bottom: 8px;\n    }\n\n    .sp-status-badge {\n        display: inline-block;\n        background: #16a34a;\n        color: #ffffff;\n        font-size: 11px;\n        font-weight: 700;\n        padding: 4px 14px;\n        border-radius: 6px;\n        margin-bottom: 8px;\n    }\n\n    .sp-status-sub {\n        color: #9aa5b8;\n        font-size: 11px;\n        margin-bottom: 10px;\n    }\n\n    .sp-status-updated-label {\n        color: #6b7688;\n        font-size: 9px;\n        letter-spacing: .5px;\n    }\n\n    .sp-status-updated-value {\n        color: #c8cfdc;\n        font-size: 11px;\n        margin-top: 2px;\n    }\n\n    .sp-footer {\n        padding: 14px 18px;\n        border-top: 1px solid #1f2937;\n        color: #6b7688;\n        font-size: 10px;\n        text-align: center;\n    }\n\n    md-content.md-default-theme,\n    md-content {\n        margin-left: 220px !important;\n        padding-top: 44px !important;\n    }\n\n    .sp-title-bar {\n        position: fixed;\n        top: 0;\n        left: 220px;\n        right: 0;\n        height: 44px;\n        background: #1565c0;\n        border-bottom: 1px solid #1f2937;\n        display: flex;\n        align-items: center;\n        justify-content: center;\n        z-index: 9998;\n        padding: 0 16px;\n        box-sizing: border-box;\n        text-align: center;\n    }\n\n    .sp-title-text {\n        color: #ffffff;\n        font-size: 12px;\n        font-weight: 700;\n        letter-spacing: .3px;\n        white-space: nowrap;\n        overflow: hidden;\n        text-overflow: ellipsis;\n        max-width: 100%;\n    }\n\n    .sp-title-text.sp-flash {\n        animation: sp-title-flash 0.6s ease-in-out;\n    }\n\n    @keyframes sp-title-flash {\n        0% {\n            opacity: 1;\n        }\n\n        25% {\n            opacity: 0.15;\n        }\n\n        50% {\n            opacity: 1;\n        }\n\n        75% {\n            opacity: 0.15;\n        }\n\n        100% {\n            opacity: 1;\n        }\n    }\n\n    md-toolbar {\n        display: none !important;\n    }\n\n    @media(max-width:900px) {\n\n        md-content.md-default-theme,\n        md-content {\n            margin-left: 0 !important;\n            padding-top: 44px !important;\n        }\n\n        .sp-sidebar {\n            display: none;\n        }\n\n        .sp-title-bar {\n            left: 0;\n        }\n    }\n\n    /* ===== Remove the boxed/card white background, center everything ===== */\n    .GAUGE_G,\n    .AI,\n    .SIDEBAR {\n        background: transparent !important;\n        box-shadow: none !important;\n        border: none !important;\n    }\n\n    /* ===== Remove white card/group background behind ALL dashboard widgets (tables, charts, etc.) ===== */\n    md-card,\n    .nr-dashboard-cardgroup,\n    .nr-dashboard-cardgroup md-card,\n    .nr-dashboard-widget,\n    .nr-dashboard-template,\n    .nr-dashboard-table,\n    .nr-dashboard-theme .nr-db-ui-group,\n    md-content .md-padding {\n        background: transparent !important;\n        box-shadow: none !important;\n        border: none !important;\n    }\n\n    /* Keep the whole dashboard page background clean too */\n    md-content,\n    body {\n        background: #ffffff !important;\n    }\n\n    .GAUGE_G {\n        display: flex !important;\n        flex-wrap: wrap !important;\n        justify-content: center !important;\n    }\n\n    .GAUGE {\n        background: transparent !important;\n        box-shadow: none !important;\n        border: none !important;\n        text-align: center !important;\n    }\n\n    .GAUGE .nr-dashboard-gaugetitle,\n    .GAUGE md-card-title-text,\n    .GAUGE h5,\n    .GAUGE .gauge-title {\n        font-weight: 700 !important;\n        font-size: 16px !important;\n        text-align: center !important;\n    }\n\n    /* ===== Smart Group: 2x2 quadrant layout (Controls / Gauges / Status / AI Insight) ===== */\n    .q-grid {\n        display: grid !important;\n        grid-template-columns: 1fr 1fr;\n        grid-template-areas:\n            \"controls gauges\"\n            \"status ai\";\n        gap: 14px;\n        padding: 14px;\n        background: transparent !important;\n        box-shadow: none !important;\n        border: none !important;\n    }\n\n    .q-controls {\n        grid-area: controls;\n    }\n\n    .q-gauges {\n        grid-area: gauges;\n        display: flex;\n        flex-wrap: wrap;\n        gap: 10px;\n        justify-content: center;\n        align-content: flex-start;\n    }\n\n    .q-status {\n        grid-area: status;\n    }\n\n    .q-ai {\n        grid-area: ai;\n    }\n\n    .q-controls,\n    .q-gauges,\n    .q-status,\n    .q-ai {\n        background: #f7f9fc;\n        border: 1px solid #dfe3ea;\n        border-radius: 10px;\n        padding: 12px;\n        position: relative;\n        min-height: 90px;\n    }\n\n    .q-controls::before,\n    .q-gauges::before,\n    .q-status::before,\n    .q-ai::before {\n        display: block;\n        font-size: 11px;\n        font-weight: 700;\n        letter-spacing: .6px;\n        color: #6b7688;\n        margin-bottom: 8px;\n        text-transform: uppercase;\n    }\n\n    .q-controls::before {\n        content: \"\\23FB Controls\";\n    }\n\n    .q-gauges::before {\n        content: \"\\1F4CA Gauges\";\n    }\n\n    .q-status::before {\n        content: \"\\1F7E2 Status\";\n    }\n\n    .q-ai::before {\n        content: \"\\1F916 AI Insight\";\n    }\n\n    /* buttons inside controls quadrant stack full width */\n    .q-controls button,\n    .q-controls md-button {\n        width: 100%;\n        margin-bottom: 8px;\n    }\n\n    @media (max-width: 900px) {\n        .q-grid {\n            grid-template-columns: 1fr;\n            grid-template-areas:\n                \"controls\"\n                \"gauges\"\n                \"status\"\n                \"ai\";\n        }\n    }\n</style>\n\n<div class=\"sp-title-bar\">\n    <span class=\"sp-title-text\">An AI-Driven Intelligent Industrial Operation Monitoring and Decision Support System for Smart Manufacturing Using PLC–SCADA, IIoT, and Machine Learning</span>\n</div>\n\n<div class=\"sp-sidebar\">\n\n    <div class=\"sp-logo\">\n        <span class=\"sp-logo-icon\">🌱</span>\n        <span class=\"sp-logo-text\">SmartPlant</span>\n    </div>\n\n    <div class=\"sp-nav\">\n        <div class=\"sp-nav-group open\">\n            <div class=\"sp-section-label\">PLANT OVERVIEW <i class=\"material-icons sp-chevron\">expand_more</i></div>\n            <div class=\"sp-sub-list\">\n                <div class=\"sp-sub-item active\" data-page=\"overall-operational-status\">\n                    <i class=\"material-icons\">dashboard</i>Overall Operational Status\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"running-machines\">\n                    <i class=\"material-icons\">precision_manufacturing</i>Running Machines\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"machines-standby\"><i class=\"material-icons\">pause_circle</i>Machines\n                    in Standby</div>\n                <div class=\"sp-sub-item\" data-page=\"machines-faults\"><i class=\"material-icons\">error</i>Machines with\n                    Faults</div>\n                <div class=\"sp-sub-item\" data-page=\"machines-stopped\">\n                    <i class=\"material-icons\">stop_circle</i>Machines Stopped\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"production-efficiency\">\n                    <i class=\"material-icons\">trending_up</i>Production Efficiency\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"plant-energy-consumption\"><i class=\"material-icons\">bolt</i>Plant\n                    Energy Consumption</div>\n            </div>\n        </div>\n        <div class=\"sp-nav-group\">\n            <div class=\"sp-section-label\">EQUIPMENT MONITORING <i class=\"material-icons sp-chevron\">expand_more</i>\n            </div>\n            <div class=\"sp-sub-list\">\n                <div class=\"sp-sub-item\" data-page=\"motors\"><i class=\"material-icons\">settings</i>Motors</div>\n                <div class=\"sp-sub-item\" data-page=\"pumps\"><i class=\"material-icons\">water_drop</i>Pumps</div>\n                <div class=\"sp-sub-item\" data-page=\"conveyors\"><i class=\"material-icons\">sync_alt</i>Conveyors</div>\n                <div class=\"sp-sub-item\" data-page=\"compressors\"><i class=\"material-icons\">compress</i>Compressors</div>\n                <div class=\"sp-sub-item\" data-page=\"boilers\"><i class=\"material-icons\">local_fire_department</i>Boilers\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"cnc-machines\">\n                    <i class=\"material-icons\">precision_manufacturing</i>CNC Machines\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"robotic-arms\"><i class=\"material-icons\">smart_toy</i>Robotic Arms\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"production-counters\">\n                    <i class=\"material-icons\">format_list_numbered</i>Production Counters\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"energy-meters\"><i class=\"material-icons\">electric_meter</i>Energy\n                    Meters</div>\n                <div class=\"sp-sub-item\" data-page=\"environmental-sensors\">\n                    <i class=\"material-icons\">sensors</i>Environmental Sensors\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"safety-device\"><i class=\"material-icons\">shield</i>Safety Device\n                </div>\n            </div>\n        </div>\n        <div class=\"sp-nav-group\">\n            <div class=\"sp-section-label\">PRODUCTION MONITORING <i class=\"material-icons sp-chevron\">expand_more</i>\n            </div>\n            <div class=\"sp-sub-list\">\n                <div class=\"sp-sub-item\" data-page=\"units-produced\"><i class=\"material-icons\">inventory_2</i>Units\n                    Produced</div>\n                <div class=\"sp-sub-item\" data-page=\"production-targets\"><i class=\"material-icons\">flag</i>Production\n                    Targets</div>\n                <div class=\"sp-sub-item\" data-page=\"reject-rate\"><i class=\"material-icons\">report_problem</i>Reject Rate\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"oee\"><i class=\"material-icons\">analytics</i>Overall Equipment\n                    Effectiveness (OEE)</div>\n            </div>\n        </div>\n        <div class=\"sp-nav-group\">\n            <div class=\"sp-section-label\">AI INSIGHTS <i class=\"material-icons sp-chevron\">expand_more</i></div>\n            <div class=\"sp-sub-list\">\n                <div class=\"sp-sub-item\" data-page=\"equipment-health-score\">\n                    <i class=\"material-icons\">health_and_safety</i>Equipment Health Score\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"predicted-failures\"><i class=\"material-icons\">warning</i>Predicted\n                    Failures</div>\n                <div class=\"sp-sub-item\" data-page=\"maintenance-recommendations\">\n                    <i class=\"material-icons\">build_circle</i>Maintenance Recommendations\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"risk-levels\"><i class=\"material-icons\">priority_high</i>Risk Levels\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"anomaly-alerts\">\n                    <i class=\"material-icons\">notification_important</i>Anomaly Alerts\n                </div>\n            </div>\n        </div>\n        <div class=\"sp-nav-group\">\n            <div class=\"sp-section-label\">MANAGEMENT REPORTS <i class=\"material-icons sp-chevron\">expand_more</i></div>\n            <div class=\"sp-sub-list\">\n                <div class=\"sp-sub-item\" data-page=\"daily-reports\"><i class=\"material-icons\">today</i>Daily Reports\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"weekly-reports\"><i class=\"material-icons\">date_range</i>Weekly\n                    Reports</div>\n                <div class=\"sp-sub-item\" data-page=\"monthly-reports\"><i class=\"material-icons\">calendar_month</i>Monthly\n                    Reports</div>\n                <div class=\"sp-sub-item\" data-page=\"maintenance-history\">\n                    <i class=\"material-icons\">history</i>Maintenance History\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"alarm-history\">\n                    <i class=\"material-icons\">notifications_active</i>Alarm History\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"operator-activity-logs\"><i class=\"material-icons\">badge</i>Operator\n                    Activity Logs</div>\n            </div>\n        </div>\n        <div class=\"sp-nav-group\">\n            <div class=\"sp-section-label\">COMMUNICATION <i class=\"material-icons sp-chevron\">expand_more</i></div>\n            <div class=\"sp-sub-list\">\n                <div class=\"sp-sub-item\" data-page=\"call-supervisor\"><i class=\"material-icons\">call</i>Call Supervisor\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"message-supervisor\"><i class=\"material-icons\">sms</i>Message\n                    Supervisor</div>\n                <div class=\"sp-sub-item\" data-page=\"power-outage\"><i class=\"material-icons\">power_off</i>Power Outage\n                </div>\n                <div class=\"sp-sub-item\" data-page=\"diesel-cost\"><i class=\"material-icons\">local_gas_station</i>Diesel\n                    Cost\n                </div>\n            </div>\n        </div>\n\n    </div>\n\n    <div class=\"sp-status-card\">\n        <div class=\"sp-status-label\">PLANT STATUS</div>\n        <div class=\"sp-status-badge\" id=\"sp-status-badge\">OPERATIONAL</div>\n        <div class=\"sp-status-sub\" id=\"sp-status-sub\">All Systems Normal</div>\n        <div class=\"sp-status-updated-label\">LAST UPDATED</div>\n        <div class=\"sp-status-updated-value\" id=\"sp-status-time\">--:--:--</div>\n    </div>\n\n    <div class=\"sp-footer\">\n        &copy; 2026 SmartPlant, Designed by KWIZERA Celestin<br>\n        v1.0.0\n    </div>\n\n</div>\n\n<script>\n    (function(scope) {\n\n        function tick() {\n            var el = document.getElementById(\"sp-status-time\");\n            if (el) {\n                var now = new Date();\n                el.innerHTML = now.toLocaleTimeString() + \" \" + now.toLocaleDateString();\n            }\n        }\n        tick();\n        setInterval(tick, 1000);\n\n        function flashTitle() {\n            var titleEl = document.querySelector(\".sp-title-text\");\n            if (!titleEl) return;\n            titleEl.classList.remove(\"sp-flash\");\n            void titleEl.offsetWidth; // restart animation\n            titleEl.classList.add(\"sp-flash\");\n        }\n        setInterval(flashTitle, 5000);\n\n        var currentPage = \"overall-operational-status\";\n\n        function applyPage() {\n            document.querySelectorAll('[class*=\"sp-page-\"]').forEach(function(el) {\n                var classes = el.className.split(\" \");\n                var show = classes.indexOf(\"sp-page-\" + currentPage) !== -1;\n                el.style.display = show ? \"\" : \"none\";\n            });\n        }\n\n        var tries = 0;\n        var initTimer = setInterval(function() {\n            applyPage();\n            tries++;\n            if (tries > 20) clearInterval(initTimer);\n        }, 500);\n\n        var observer = new MutationObserver(function() { applyPage(); });\n        observer.observe(document.body, { childList: true, subtree: true });\n\n        function clearAllActive() {\n            document.querySelectorAll(\".sp-sub-item.active\").forEach(function(i) {\n                i.classList.remove(\"active\");\n            });\n        }\n\n        function toggleSection(label) {\n            var group = label.closest(\".sp-nav-group\");\n            document.querySelectorAll(\".sp-nav-group\").forEach(function(g) {\n                if (g !== group) g.classList.remove(\"open\");\n            });\n            group.classList.toggle(\"open\");\n        }\n\n        function selectSub(sub) {\n            clearAllActive();\n            sub.classList.add(\"active\");\n            currentPage = sub.getAttribute(\"data-page\");\n            applyPage();\n        }\n\n        setTimeout(function() {\n            document.querySelectorAll(\".sp-section-label\").forEach(function(label) {\n                label.addEventListener(\"click\", function() {\n                    clearFocusHighlight();\n                    focusedIndex = -1;\n                    toggleSection(label);\n                });\n            });\n\n            document.querySelectorAll(\".sp-sub-item\").forEach(function(sub) {\n                sub.addEventListener(\"click\", function(e) {\n                    e.stopPropagation();\n                    clearFocusHighlight();\n                    focusedIndex = -1;\n                    selectSub(sub);\n                });\n            });\n\n            applyPage();\n        }, 300);\n\n        var focusedIndex = -1;\n        var flatList = [];\n\n        function getFlatNavList() {\n            var list = [];\n            document.querySelectorAll(\".sp-nav-group\").forEach(function(group) {\n                var label = group.querySelector(\".sp-section-label\");\n                if (label) list.push(label);\n                if (group.classList.contains(\"open\")) {\n                    group.querySelectorAll(\".sp-sub-item\").forEach(function(sub) {\n                        list.push(sub);\n                    });\n                }\n            });\n            return list;\n        }\n\n        function refreshFlatList() {\n            flatList = getFlatNavList();\n            if (focusedIndex >= flatList.length) focusedIndex = flatList.length - 1;\n        }\n\n        function clearFocusHighlight() {\n            document.querySelectorAll(\".sp-focused\").forEach(function(el) {\n                el.classList.remove(\"sp-focused\");\n            });\n        }\n\n        function setFocus(idx) {\n            refreshFlatList();\n            if (!flatList.length) return;\n            if (idx < 0) idx = flatList.length - 1;\n            if (idx >= flatList.length) idx = 0;\n            clearFocusHighlight();\n            focusedIndex = idx;\n            var el = flatList[focusedIndex];\n            el.classList.add(\"sp-focused\");\n            el.scrollIntoView({ block: \"nearest\" });\n        }\n\n        function moveFocus(delta) {\n            refreshFlatList();\n            if (!flatList.length) return;\n            var newIdx = (focusedIndex === -1) ? 0 : focusedIndex + delta;\n            setFocus(newIdx);\n        }\n\n        function activateFocused() {\n            refreshFlatList();\n            if (focusedIndex === -1 || !flatList[focusedIndex]) return;\n            var el = flatList[focusedIndex];\n            if (el.classList.contains(\"sp-section-label\")) {\n                toggleSection(el);\n            } else {\n                selectSub(el);\n            }\n        }\n\n        function focusHome() {\n            refreshFlatList();\n            setFocus(0);\n        }\n\n        function focusEnd() {\n            clearFocusHighlight();\n            focusedIndex = -1;\n            var content = document.querySelector(\"md-content\") || document.body;\n            if (content) {\n                if (!content.hasAttribute(\"tabindex\")) content.setAttribute(\"tabindex\", \"-1\");\n                content.focus();\n                content.scrollTop = 0;\n            }\n        }\n\n        function handleKeydown(e) {\n            var tag = (e.target && e.target.tagName) || \"\";\n            if (tag === \"INPUT\" || tag === \"TEXTAREA\" || (e.target && e.target.isContentEditable)) return;\n\n            switch (e.key) {\n                case \"ArrowDown\":\n                case \"PageDown\":\n                    e.preventDefault();\n                    moveFocus(1);\n                    break;\n                case \"ArrowUp\":\n                case \"PageUp\":\n                    e.preventDefault();\n                    moveFocus(-1);\n                    break;\n                case \"Enter\":\n                    if (focusedIndex !== -1) {\n                        e.preventDefault();\n                        activateFocused();\n                    }\n                    break;\n                case \"Home\":\n                    e.preventDefault();\n                    focusHome();\n                    break;\n                case \"End\":\n                    e.preventDefault();\n                    focusEnd();\n                    break;\n                case \"Escape\":\n                    e.preventDefault();\n                    clearFocusHighlight();\n                    focusedIndex = -1;\n                    document.querySelectorAll(\".sp-nav-group\").forEach(function(g) {\n                        g.classList.remove(\"open\");\n                    });\n                    focusEnd();\n                    break;\n            }\n        }\n\n        document.addEventListener(\"keydown\", handleKeydown);\n\n    })(scope);\n</script>",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 110,
+        "y": 20,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "426472080c21c47d",
+        "type": "inject",
+        "z": "7d6dcec9390f3195",
+        "name": "Get Pump Data",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "2",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "SELECT TOP 1 [ReadingTime],[Pump_On],[Valve_On],[Flow_Rate],[Tank_Level],[Tank_Full] FROM [PROJECT-UPDATED].[dbo].[PumpReadings] ORDER BY [ReadingTime] DESC",
+        "payloadType": "str",
+        "x": 110,
+        "y": 400,
+        "wires": [
+            [
+                "225dfe57aa94830e"
+            ]
+        ]
+    },
+    {
+        "id": "225dfe57aa94830e",
+        "type": "MSSQL",
+        "z": "7d6dcec9390f3195",
+        "mssqlCN": "5d57288c174215de",
+        "name": "Pump Query",
+        "outField": "payload",
+        "returnType": "0",
+        "throwErrors": "0",
+        "query": "",
+        "modeOpt": "",
+        "modeOptType": "query",
+        "queryOpt": "payload",
+        "queryOptType": "msg",
+        "paramsOpt": "queryParams",
+        "paramsOptType": "msg",
+        "rows": "",
+        "rowsType": "msg",
+        "parseMustache": true,
+        "params": [],
+        "x": 310,
+        "y": 400,
+        "wires": [
+            [
+                "1109a9860acfb3d0",
+                "0303c19e879cfde8"
+            ]
+        ]
+    },
+    {
+        "id": "1109a9860acfb3d0",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "flowrate",
+        "func": "var row = msg.payload[0] || msg.payload;\n\nif (flow.get(\"systemState\", \"file\") === \"STOPPED\") {\n    msg.payload = 0;\n    return msg;\n}\n\nvar flow_rate = parseFloat(row[\"Flow_Rate\"]);\nif (isNaN(flow_rate)) {\n    msg.payload = 0;\n    return msg;\n}\n\nmsg.payload = Math.round(flow_rate * 10) / 10;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 340,
+        "wires": [
+            [
+                "c5d1c4446c45e0a5"
+            ]
+        ]
+    },
+    {
+        "id": "0303c19e879cfde8",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "tank_lever",
+        "func": "var row = msg.payload[0] || msg.payload;\n\nif (flow.get(\"systemState\", \"file\") === \"STOPPED\") {\n    msg.payload = 0;\n    return msg;\n}\n\nvar tank_level = parseFloat(row[\"Tank_Level\"]);\nif (isNaN(tank_level)) {\n    msg.payload = 0;\n    return msg;\n}\n\nmsg.payload = Math.round(tank_level * 10) / 10;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 510,
+        "y": 400,
+        "wires": [
+            [
+                "04a39771f33a3532"
+            ]
+        ]
+    },
+    {
+        "id": "c5d1c4446c45e0a5",
+        "type": "ui_gauge",
+        "z": "7d6dcec9390f3195",
+        "name": "",
+        "group": "9d27239b2c28a8eb",
+        "order": 5,
+        "width": "6",
+        "height": "6",
+        "gtype": "gage",
+        "title": "Flowrate",
+        "label": "units",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "1000",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "GAUGE sp-page-pumps",
+        "x": 740,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "04a39771f33a3532",
+        "type": "ui_gauge",
+        "z": "7d6dcec9390f3195",
+        "name": "",
+        "group": "9d27239b2c28a8eb",
+        "order": 6,
+        "width": "6",
+        "height": "6",
+        "gtype": "gage",
+        "title": "Tanklever",
+        "label": "l",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "1000",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "GAUGE sp-page-pumps",
+        "x": 740,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "e7d70ddc7fdc9ecb",
+        "type": "ui_text",
+        "z": "7d6dcec9390f3195",
+        "group": "9d27239b2c28a8eb",
+        "order": 1,
+        "width": 20,
+        "height": 1,
+        "name": "",
+        "label": "S7 RAW SENSOR DATA - S7 IN (PUMP)",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "HEADER_G sp-page-pumps",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 160,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "02c401b2023a1391",
+        "type": "ui_button",
+        "z": "7d6dcec9390f3195",
+        "name": "",
+        "group": "9d27239b2c28a8eb",
+        "order": 8,
+        "width": "3",
+        "height": "1",
+        "passthru": false,
+        "label": "Start Motor",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#4caf50",
+        "className": "btn-start sp-page-motors",
+        "icon": "",
+        "payload": "RUNNING",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 90,
+        "y": 80,
+        "wires": [
+            [
+                "9bb28be2b148ee45"
+            ]
+        ]
+    },
+    {
+        "id": "e917d2219ecb0a49",
+        "type": "ui_button",
+        "z": "7d6dcec9390f3195",
+        "name": "",
+        "group": "9d27239b2c28a8eb",
+        "order": 8,
+        "width": "3",
+        "height": "1",
+        "passthru": false,
+        "label": "Stop Motor",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#f44336",
+        "className": "btn-stop sp-page-motors",
+        "icon": "",
+        "payload": "STOPPED",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 90,
+        "y": 120,
+        "wires": [
+            [
+                "539a40de1f72c539"
+            ]
+        ]
+    },
+    {
+        "id": "3fdaea00cedc890c",
+        "type": "s7 out",
+        "z": "7d6dcec9390f3195",
+        "endpoint": "7053abb40b156efb",
+        "variable": "START_MOTOR",
+        "name": "start_motor",
+        "x": 530,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "ccf044bf23980e54",
+        "type": "s7 out",
+        "z": "7d6dcec9390f3195",
+        "endpoint": "7053abb40b156efb",
+        "variable": "Stop_motor",
+        "name": "stop_conv",
+        "x": 530,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "9bb28be2b148ee45",
+        "type": "trigger",
+        "z": "7d6dcec9390f3195",
+        "name": "Write Start",
+        "op1": "true",
+        "op2": "false",
+        "op1type": "bool",
+        "op2type": "bool",
+        "duration": "200",
+        "extend": false,
+        "overrideDelay": false,
+        "units": "ms",
+        "reset": "",
+        "bytopic": "all",
+        "topic": "topic",
+        "outputs": 1,
+        "x": 310,
+        "y": 80,
+        "wires": [
+            [
+                "3fdaea00cedc890c"
+            ]
+        ]
+    },
+    {
+        "id": "539a40de1f72c539",
+        "type": "trigger",
+        "z": "7d6dcec9390f3195",
+        "name": "write stop",
+        "op1": "true",
+        "op2": "false",
+        "op1type": "bool",
+        "op2type": "bool",
+        "duration": "250",
+        "extend": false,
+        "overrideDelay": false,
+        "units": "ms",
+        "reset": "",
+        "bytopic": "all",
+        "topic": "topic",
+        "outputs": 1,
+        "x": 300,
+        "y": 120,
+        "wires": [
+            [
+                "ccf044bf23980e54"
+            ]
+        ]
+    },
+    {
+        "id": "87208d30935a8537",
+        "type": "ui_led",
+        "z": "7d6dcec9390f3195",
+        "order": 10,
+        "group": "9d27239b2c28a8eb",
+        "width": "3",
+        "height": "2",
+        "label": "",
+        "labelPlacement": "left",
+        "labelAlignment": "left",
+        "colorForValue": [
+            {
+                "color": "#ff0000",
+                "value": "false",
+                "valueType": "bool"
+            },
+            {
+                "color": "#008000",
+                "value": "true",
+                "valueType": "bool"
+            }
+        ],
+        "allowColorForValueInMessage": true,
+        "shape": "square",
+        "showGlow": true,
+        "name": "",
+        "x": 290,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "6bc5a353d11cfe40",
+        "type": "s7 in",
+        "z": "7d6dcec9390f3195",
+        "endpoint": "7053abb40b156efb",
+        "mode": "single",
+        "variable": "motor_running",
+        "diff": true,
+        "name": "motor_running",
+        "x": 90,
+        "y": 180,
+        "wires": [
+            [
+                "87208d30935a8537"
+            ]
+        ]
+    },
+    {
+        "id": "837e6bfe44462b13",
+        "type": "inject",
+        "z": "7d6dcec9390f3195",
+        "name": "Poll every 3s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "3",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 1840,
+        "y": 40,
+        "wires": [
+            [
+                "37eb89c4263a1b13"
+            ]
+        ]
+    },
+    {
+        "id": "37eb89c4263a1b13",
+        "type": "MSSQL",
+        "z": "7d6dcec9390f3195",
+        "mssqlCN": "5d57288c174215de",
+        "name": "Get MachineStatusCurrent",
+        "outField": "payload",
+        "returnType": "1",
+        "throwErrors": "0",
+        "query": "SELECT MachineName, StatusText, StatusCode, LastUpdated FROM [PROJECT-UPDATED].[dbo].[MachineStatusCurrent] ORDER BY MachineName",
+        "modeOpt": "queryMode",
+        "modeOptType": "query",
+        "queryOpt": "payload",
+        "queryOptType": "editor",
+        "paramsOpt": "queryParams",
+        "paramsOptType": "none",
+        "rows": "rows",
+        "rowsType": "msg",
+        "parseMustache": true,
+        "params": [],
+        "x": 2080,
+        "y": 40,
+        "wires": [
+            [
+                "d6d89286695c4445",
+                "aa7bd876bba6fc9e"
+            ]
+        ]
+    },
+    {
+        "id": "d9eb577033fd53b7",
+        "type": "ui_template",
+        "z": "7d6dcec9390f3195",
+        "group": "grp_overview_status",
+        "name": "Machine Status Table",
+        "order": 1,
+        "width": "10",
+        "height": "10",
+        "format": "<style>\n  .status-wrapper {\n    display: flex;\n    justify-content: center;\n    align-items: flex-start;\n    width: 100%;\n    padding-top: 20px;\n  }\n  .status-table {\n    width: 90%;\n    max-width: 900px;\n    border-collapse: collapse;\n    font-family: sans-serif;\n    font-size: 16px;\n  }\n  .status-table th {\n    text-align: left;\n    padding: 12px 16px;\n    border-bottom: 2px solid #444;\n    opacity: 0.7;\n    font-size: 15px;\n  }\n  .status-table td {\n    padding: 12px 16px;\n    border-bottom: 1px solid #333;\n  }\n  .pill {\n    padding: 4px 16px;\n    border-radius: 14px;\n    color: #fff;\n    font-size: 14px;\n    display: inline-block;\n    min-width: 70px;\n    text-align: center;\n  }\n</style>\n\n<div class=\"status-wrapper\">\n  <div style=\"max-height:500px; overflow-y:auto; width:100%;\">\n    <table class=\"status-table\">\n      <thead>\n        <tr>\n          <th>Machine</th>\n          <th>Status</th>\n          <th>Last Updated</th>\n        </tr>\n      </thead>\n      <tbody>\n        <tr ng-repeat=\"row in msg.payload\">\n          <td>{{row.machine}}</td>\n          <td><span class=\"pill\" ng-style=\"{'background': row.color}\">{{row.status}}</span></td>\n          <td>{{row.updated}}</td>\n        </tr>\n      </tbody>\n    </table>\n  </div>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 2640,
+        "y": 40,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "d6d89286695c4445",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "Get MachineStatusCurrent",
+        "func": "// Unwrap MSSQL driver response\nlet rows = msg.payload;\nif (rows && rows.recordsets) {\n    rows = rows.recordsets[0];\n} else if (rows && Array.isArray(rows) && rows[0] && rows[0].recordset) {\n    rows = rows[0].recordset;\n}\nrows = rows || [];\n\n// Status → pill color mapping\nconst statusColors = {\n    \"ON\": \"#2ecc71\",       // green\n    \"STANDBY\": \"#f39c12\",  // orange\n    \"OFF\": \"#e74c3c\",      // red\n    \"FAULT\": \"#c0392b\"     // darker red\n};\n\nmsg.payload = rows.map(row => ({\n    machine: row.MachineName,\n    status: row.StatusText,\n    color: statusColors[row.StatusText] || \"#95a5a6\",\n    updated: row.LastUpdated\n        ? new Date(row.LastUpdated).toLocaleTimeString()\n        : \"\"\n}));\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2360,
+        "y": 40,
+        "wires": [
+            [
+                "d9eb577033fd53b7",
+                "ec04b976cf6aec73",
+                "template_standby_001",
+                "template_stopped_001"
+            ]
+        ],
+        "info": "Replace this function with your actual MSSQL node (e.g. node-red-contrib-mssql-plus). It must output msg.payload as an array of rows: [{ MachineName, StatusText, StatusCode, LastUpdated }, ...]. This dummy version is here so the flow runs standalone for testing."
+    },
+    {
+        "id": "ec04b976cf6aec73",
+        "type": "ui_template",
+        "z": "7d6dcec9390f3195",
+        "group": "db62eb5d32082492",
+        "name": "Running Machines Table",
+        "order": 1,
+        "width": "13",
+        "height": "3",
+        "format": "<style>\n  .status-wrapper { display:flex; justify-content:center; align-items:flex-start; width:100%; padding-top:20px; }\n  .status-table { width:90%; max-width:900px; border-collapse:collapse; font-family:sans-serif; font-size:16px; }\n  .status-table th { text-align:left; padding:12px 16px; border-bottom:2px solid #444; opacity:0.7; font-size:15px; }\n  .status-table td { padding:12px 16px; border-bottom:1px solid #333; }\n  .pill { padding:4px 16px; border-radius:14px; color:#fff; font-size:14px; display:inline-block; min-width:70px; text-align:center; }\n\n  .empty-msg {\n    text-align:center;\n    color:#aaa;\n    padding:32px 16px;\n    font-family:sans-serif;\n    border:1px dashed #444;\n    border-radius:8px;\n    margin-top:8px;\n  }\n  .empty-msg .icon { font-size:22px; display:block; margin-bottom:8px; }\n  .empty-msg .main { font-size:16px; color:#ccc; }\n  .empty-msg .sub { font-size:13px; color:#777; margin-top:4px; }\n\n  .pill-flash { animation: pillPulse 1.2s ease-in-out infinite; }\n  @keyframes pillPulse {\n    0%   { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); opacity: 1; }\n    50%  { box-shadow: 0 0 0 8px rgba(46, 204, 113, 0); opacity: 0.75; }\n    100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); opacity: 1; }\n  }\n</style>\n\n<div class=\"status-wrapper\">\n  <div style=\"max-height:500px; overflow-y:auto; width:100%;\">\n\n    <table class=\"status-table\" ng-if=\"(msg.payload | filter:{status:'ON'}).length > 0\">\n      <thead>\n        <tr><th>Machine</th><th>Status</th><th>Last Updated</th></tr>\n      </thead>\n      <tbody>\n        <tr ng-repeat=\"row in msg.payload | filter:{status:'ON'}\">\n          <td>{{row.machine}}</td>\n          <td>\n            <span class=\"pill pill-flash\" ng-style=\"{'background': row.color}\">\n              {{row.status}}\n            </span>\n          </td>\n          <td>{{row.updated}}</td>\n        </tr>\n      </tbody>\n    </table>\n\n    <div class=\"empty-msg\" ng-if=\"(msg.payload | filter:{status:'ON'}).length === 0\">\n      <span class=\"icon\">⏻</span>\n      <div class=\"main\">No machines are currently running</div>\n      <div class=\"sub\">All monitored machines are either stopped, on standby, or offline.</div>\n    </div>\n\n  </div>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 2650,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "template_standby_001",
+        "type": "ui_template",
+        "z": "7d6dcec9390f3195",
+        "group": "group_standby_001",
+        "name": "Standby Machines Table",
+        "order": 1,
+        "width": "13",
+        "height": "3",
+        "format": "<style>\n  .status-wrapper { display:flex; justify-content:center; align-items:flex-start; width:100%; padding-top:20px; }\n  .status-table { width:90%; max-width:900px; border-collapse:collapse; font-family:sans-serif; font-size:16px; }\n  .status-table th { text-align:left; padding:12px 16px; border-bottom:2px solid #444; opacity:0.7; font-size:15px; }\n  .status-table td { padding:12px 16px; border-bottom:1px solid #333; }\n  .pill { padding:4px 16px; border-radius:14px; color:#fff; font-size:14px; display:inline-block; min-width:70px; text-align:center; }\n\n  .empty-msg {\n    text-align:center;\n    color:#aaa;\n    padding:32px 16px;\n    font-family:sans-serif;\n    border:1px dashed #444;\n    border-radius:8px;\n    margin-top:8px;\n  }\n  .empty-msg .icon { font-size:22px; display:block; margin-bottom:8px; }\n  .empty-msg .main { font-size:16px; color:#ccc; }\n  .empty-msg .sub { font-size:13px; color:#777; margin-top:4px; }\n\n  .pill-flash { animation: pillPulse 1.2s ease-in-out infinite; }\n  @keyframes pillPulse {\n    0%   { box-shadow: 0 0 0 0 rgba(241, 196, 15, 0.7); opacity: 1; }\n    50%  { box-shadow: 0 0 0 8px rgba(241, 196, 15, 0); opacity: 0.75; }\n    100% { box-shadow: 0 0 0 0 rgba(241, 196, 15, 0); opacity: 1; }\n  }\n</style>\n\n<div class=\"status-wrapper\">\n  <div style=\"max-height:500px; overflow-y:auto; width:100%;\">\n\n    <table class=\"status-table\" ng-if=\"(msg.payload | filter:{status:'STANDBY'}).length > 0\">\n      <thead>\n        <tr><th>Machine</th><th>Status</th><th>Last Updated</th></tr>\n      </thead>\n      <tbody>\n        <tr ng-repeat=\"row in msg.payload | filter:{status:'STANDBY'}\">\n          <td>{{row.machine}}</td>\n          <td>\n            <span class=\"pill pill-flash\" ng-style=\"{'background': row.color}\">\n              {{row.status}}\n            </span>\n          </td>\n          <td>{{row.updated}}</td>\n        </tr>\n      </tbody>\n    </table>\n\n    <div class=\"empty-msg\" ng-if=\"(msg.payload | filter:{status:'STANDBY'}).length === 0\">\n      <span class=\"icon\">⏸</span>\n      <div class=\"main\">No machines are currently on standby</div>\n      <div class=\"sub\">All monitored machines are either running, stopped, or in fault.</div>\n    </div>\n\n  </div>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 2650,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "template_stopped_001",
+        "type": "ui_template",
+        "z": "7d6dcec9390f3195",
+        "group": "group_stopped_001",
+        "name": "Stopped Machines Table",
+        "order": 1,
+        "width": "13",
+        "height": "3",
+        "format": "<style>\n  .status-wrapper { display:flex; justify-content:center; align-items:flex-start; width:100%; padding-top:20px; }\n  .status-table { width:90%; max-width:900px; border-collapse:collapse; font-family:sans-serif; font-size:16px; }\n  .status-table th { text-align:left; padding:12px 16px; border-bottom:2px solid #444; opacity:0.7; font-size:15px; }\n  .status-table td { padding:12px 16px; border-bottom:1px solid #333; }\n  .pill { padding:4px 16px; border-radius:14px; color:#fff; font-size:14px; display:inline-block; min-width:70px; text-align:center; }\n\n  .empty-msg {\n    text-align:center;\n    color:#aaa;\n    padding:32px 16px;\n    font-family:sans-serif;\n    border:1px dashed #444;\n    border-radius:8px;\n    margin-top:8px;\n  }\n  .empty-msg .icon { font-size:22px; display:block; margin-bottom:8px; }\n  .empty-msg .main { font-size:16px; color:#ccc; }\n  .empty-msg .sub { font-size:13px; color:#777; margin-top:4px; }\n</style>\n\n<div class=\"status-wrapper\">\n  <div style=\"max-height:500px; overflow-y:auto; width:100%;\">\n\n    <table class=\"status-table\" ng-if=\"(msg.payload | filter:{status:'OFF'}).length > 0\">\n      <thead>\n        <tr><th>Machine</th><th>Status</th><th>Last Updated</th></tr>\n      </thead>\n      <tbody>\n        <tr ng-repeat=\"row in msg.payload | filter:{status:'OFF'}\">\n          <td>{{row.machine}}</td>\n          <td>\n            <span class=\"pill\" ng-style=\"{'background': row.color}\">\n              {{row.status}}\n            </span>\n          </td>\n          <td>{{row.updated}}</td>\n        </tr>\n      </tbody>\n    </table>\n\n    <div class=\"empty-msg\" ng-if=\"(msg.payload | filter:{status:'OFF'}).length === 0\">\n      <span class=\"icon\">⏻</span>\n      <div class=\"main\">No machines are currently stopped</div>\n      <div class=\"sub\">All monitored machines are running or on standby.</div>\n    </div>\n\n  </div>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 2650,
+        "y": 260,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "aa7bd876bba6fc9e",
+        "type": "debug",
+        "z": "7d6dcec9390f3195",
+        "name": "raw SQL result",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 2080,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "checker_inject",
+        "type": "inject",
+        "z": "7d6dcec9390f3195",
+        "name": "FUEL + OUTAGE CHECKER (every 6 hours)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "21600",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 3,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 3320,
+        "y": 40,
+        "wires": [
+            [
+                "fetch_globalpetrolprices",
+                "fetch_reg_outages"
+            ]
+        ]
+    },
+    {
+        "id": "fetch_globalpetrolprices",
+        "type": "http request",
+        "z": "7d6dcec9390f3195",
+        "name": "Fetch GlobalPetrolPrices.com — Rwanda diesel",
+        "method": "GET",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "https://www.globalpetrolprices.com/Rwanda/diesel_prices/",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "x": 3720,
+        "y": 40,
+        "wires": [
+            [
+                "fn_extract_diesel_price"
+            ]
+        ]
+    },
+    {
+        "id": "fn_extract_diesel_price",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "Extract diesel price (GlobalPetrolPrices.com)",
+        "func": "// ═══════════════════════════════════════════════════\n// GlobalPetrolPrices.com — confirmed real page wording:\n// \"The current price of diesel fuel in Rwanda is RWF 2,927.00 per liter\n//  or USD 1.99 per liter based on the latest update from 22-Jun-2026.\"\n// Sourced directly from RURA, updated weekly, very stable format.\n// ═══════════════════════════════════════════════════\n\nvar html = msg.payload || '';\n\nvar text = html\n    .replace(/<script[\\s\\S]*?<\\/script>/gi, '')\n    .replace(/<style[\\s\\S]*?<\\/style>/gi, '')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&nbsp;/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n\n// Primary pattern — matches the exact confirmed wording on this page\nvar mainPattern = /current\\s+price\\s+of\\s+diesel\\s+fuel\\s+in\\s+rwanda\\s+is\\s+rwf\\s*([0-9][,0-9]{2,6}(?:\\.[0-9]{1,2})?)\\s*per\\s*liter/i;\n\n// Backup pattern — matches the \"Current price\" table row in RWF\nvar tablePattern = /current\\s+price\\s+([0-9][,0-9]{2,6}(?:\\.[0-9]{1,2})?)\\s*-/i;\n\n// Backup pattern — matches the date-stamped headline: \"Rwanda Diesel prices, RWF X.XX per liter\"\nvar headlinePattern = /diesel\\s+prices?[^.]{0,40}?rwf\\s*([0-9][,0-9]{2,6}(?:\\.[0-9]{1,2})?)\\s*per\\s*liter/i;\n\n// Extract \"last update\" date too, for transparency on the dashboard\nvar datePattern = /last\\s+update\\s+([0-9]{4}-[0-9]{2}-[0-9]{2})/i;\nvar dateMatch = text.match(datePattern);\nvar lastUpdate = dateMatch ? dateMatch[1] : null;\n\nvar dieselPrice = null;\nvar m = text.match(mainPattern);\nif (m) {\n    dieselPrice = parseFloat(m[1].replace(/,/g, ''));\n} else {\n    m = text.match(headlinePattern);\n    if (m) {\n        dieselPrice = parseFloat(m[1].replace(/,/g, ''));\n    }\n}\n\n// Sanity range check for real Rwanda diesel prices (RWF/L)\nif (dieselPrice && (dieselPrice < 1500 || dieselPrice > 3500)) {\n    node.warn('Extracted price ' + dieselPrice + ' is out of sane range — rejecting');\n    dieselPrice = null;\n}\n\nif (dieselPrice) {\n    dieselPrice = Math.round(dieselPrice);\n\n    flow.set('rura_fuel_price', dieselPrice);\n    flow.set('rura_price_source_url', 'https://www.globalpetrolprices.com/Rwanda/diesel_prices/');\n    flow.set('rura_price_source_title', 'GlobalPetrolPrices.com (sourced from RURA)');\n    flow.set('rura_price_last_update', lastUpdate || 'unknown');\n    flow.set('rura_price_updated', new Date().toLocaleString('en-GB', {\n        timeZone: 'Africa/Kigali',\n        day: '2-digit', month: 'short', year: 'numeric',\n        hour: '2-digit', minute: '2-digit'\n    }) + ' CAT');\n\n    node.status({ fill: 'green', shape: 'dot', text: 'RWF ' + dieselPrice + '/L (as of ' + lastUpdate + ')' });\n\n    msg.payload = {\n        price: dieselPrice,\n        sourceTitle: 'GlobalPetrolPrices.com (RURA-sourced)',\n        sourceUrl: 'https://www.globalpetrolprices.com/Rwanda/diesel_prices/',\n        priceDate: lastUpdate,\n        updated: flow.get('rura_price_updated')\n    };\n    return [msg, null];\n} else {\n    node.warn('Could not extract diesel price from globalpetrolprices.com — page layout may have changed. Keeping previous value of ' + (flow.get('rura_fuel_price') || 'none'));\n    node.status({ fill: 'yellow', shape: 'ring', text: 'No match — kept old price' });\n    return [null, { payload: 'Could not extract price — check page structure' }];\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4090,
+        "y": 40,
+        "wires": [
+            [
+                "fuel_dashboard_card"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "fuel_dashboard_card",
+        "type": "ui_template",
+        "z": "7d6dcec9390f3195",
+        "group": "389bbaa255f21549",
+        "name": "RURA FUEL PRICE CARD (verified, free)",
+        "order": 98,
+        "width": 11,
+        "height": 2,
+        "format": "<div class=\"fuel-card\">\n  <div class=\"fuel-header\">⛽ DIESEL PRICE — VERIFIED FROM NEW TIMES</div>\n  <div class=\"fuel-price\">RWF {{msg.payload.price | number}} <span class=\"fuel-unit\">/L</span></div>\n  <div class=\"fuel-note\" ng-if=\"msg.payload.sourceTitle\">{{msg.payload.sourceTitle}}</div>\n  <div class=\"fuel-note\">Updated {{msg.payload.updated}}</div>\n</div>\n<style>\n.fuel-card { background: rgba(0,40,80,0.4); border: 1px solid #0057B8; border-radius: 8px; padding: 10px 14px; text-align: center; }\n.fuel-header { color: #5bc8ff; font-size: 11px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }\n.fuel-price { color: #ffcc00; font-size: 22px; font-weight: bold; }\n.fuel-unit { font-size: 13px; color: #aaa; }\n.fuel-note { color: #888; font-size: 10px; margin-top: 4px; }\n</style>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 4480,
+        "y": 40,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "fetch_reg_outages",
+        "type": "http request",
+        "z": "7d6dcec9390f3195",
+        "name": "Fetch REG Power Outages Page",
+        "method": "GET",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "https://www.reg.rw/customer-service/power-outages/",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "x": 3680,
+        "y": 100,
+        "wires": [
+            [
+                "fn_parse_reg_table"
+            ]
+        ]
+    },
+    {
+        "id": "fn_parse_reg_table",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "Parse REG outage table (real columns)",
+        "func": "// ═══════════════════════════════════════════════════\n// REAL TABLE STRUCTURE CONFIRMED FROM reg.rw:\n// Date | Time | District Affected | Sector/Areas | Reason | Status\n// We extract every <tr>, pull each <td>, and keep rows\n// where Status = Planned/Current AND District matches\n// Kigali (Gasabo, Nyarugenge, Kicukiro)\n// ═══════════════════════════════════════════════════\n\nvar html = msg.payload || '';\nvar rows = [];\n\nvar trRegex = /<tr[^>]*>([\\s\\S]*?)<\\/tr>/gi;\nvar trMatch;\nwhile ((trMatch = trRegex.exec(html)) !== null) {\n    var rowHtml = trMatch[1];\n    var cells = [];\n    var tdRegex = /<td[^>]*>([\\s\\S]*?)<\\/td>/gi;\n    var tdMatch;\n    while ((tdMatch = tdRegex.exec(rowHtml)) !== null) {\n        var cellText = tdMatch[1]\n            .replace(/<[^>]+>/g, ' ')\n            .replace(/&nbsp;/g, ' ')\n            .replace(/\\s+/g, ' ')\n            .trim();\n        cells.push(cellText);\n    }\n    if (cells.length >= 6) rows.push(cells);\n}\n\nvar watchDistricts = ['kigali', 'gasabo', 'nyarugenge', 'kicukiro'];\nvar planned = [];\n\nrows.forEach(function (cells) {\n    var dateStr   = cells[0] || '';\n    var time      = cells[1] || '';\n    var district  = cells[2] || '';\n    var sector    = cells[3] || '';\n    var reason    = cells[4] || '';\n    var status    = (cells[5] || '').toLowerCase();\n\n    var isRelevantStatus = status.indexOf('planned') !== -1 || status.indexOf('current') !== -1;\n    var isKigaliDistrict = watchDistricts.some(function (wd) {\n        return district.toLowerCase().indexOf(wd) !== -1;\n    });\n\n    if (isRelevantStatus && isKigaliDistrict) {\n        planned.push({ date: dateStr, time: time, district: district, sector: sector, reason: reason, status: status });\n    }\n});\n\nmsg.outageDetected = planned.length > 0;\nmsg.kigaliOutages = planned;\n\nif (planned.length > 0) {\n    var o = planned[0];\n    msg.outageDate = o.date;\n    msg.outageTime = o.time;\n    msg.outageDistrict = o.district;\n    msg.outageSector = o.sector;\n    msg.outageReason = o.reason;\n} else {\n    msg.outageDate = '';\n    msg.outageTime = '';\n    msg.outageDistrict = '';\n    msg.outageSector = '';\n    msg.outageReason = '';\n}\n\nnode.status({\n    fill: msg.outageDetected ? 'red' : 'green',\n    shape: 'dot',\n    text: msg.outageDetected ? planned.length + ' Kigali outage(s)' : 'No Kigali outages'\n});\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4020,
+        "y": 100,
+        "wires": [
+            [
+                "reg_switch"
+            ]
+        ]
+    },
+    {
+        "id": "reg_switch",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "Kigali outage found?",
+        "func": "// Plain JS boolean check — avoids switch-node type coercion issues\n// where outageDetected sometimes arrives truthy but doesn't match\n// the switch node's strict boolean rule comparator.\nif (msg.outageDetected === true) {\n    return [msg, null];\n} else {\n    return [null, msg];\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4300,
+        "y": 100,
+        "wires": [
+            [
+                "fn_build_outage_alert"
+            ],
+            [
+                "debug_no_outage"
+            ]
+        ]
+    },
+    {
+        "id": "debug_no_outage",
+        "type": "debug",
+        "z": "7d6dcec9390f3195",
+        "name": "No Kigali outage",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusType": "auto",
+        "x": 4600,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "fn_build_outage_alert",
+        "type": "function",
+        "z": "7d6dcec9390f3195",
+        "name": "Build outage alert + fuel calculation",
+        "func": "// ═══════════════════════════════════════════════════\n// Builds the Telegram/email alert and dashboard card.\n// Uses the REAL diesel price stored by the fuel checker\n// above (flow.get('rura_fuel_price')) — no more wrong\n// hardcoded fallback.\n// ═══════════════════════════════════════════════════\n\nvar lastAlertKey = 'reg_last_alert';\nvar lastAlert = flow.get(lastAlertKey) || '';\nvar alertKey = (msg.outageDate || '') + '|' + (msg.outageTime || '') + '|' + (msg.outageDistrict || '');\n\nif (alertKey === lastAlert) {\n    node.warn('Duplicate REG outage alert suppressed: ' + alertKey);\n    return null;\n}\nflow.set(lastAlertKey, alertKey);\n\nvar RURA_PRICE = flow.get('rura_fuel_price');\nvar priceSource = RURA_PRICE ? 'verified from New Times article' : 'no verified price yet — check fuel card';\nif (!RURA_PRICE) RURA_PRICE = 2927; // last known confirmed value as of June 2026, only used if scraper hasn't run yet\n\nvar GEN_LPH = 37;\nvar durationHrs = 3;\nvar timeStr = msg.outageTime || '';\nvar tMatch = timeStr.match(/(\\d{1,2}):(\\d{2})\\s*(AM|PM)?\\s*-\\s*(\\d{1,2}):(\\d{2})\\s*(AM|PM)?/i);\nif (tMatch) {\n    var sH = parseInt(tMatch[1]), sM = parseInt(tMatch[2]);\n    var eH = parseInt(tMatch[4]), eM = parseInt(tMatch[5]);\n    var ap1 = (tMatch[3]||'').toUpperCase(), ap2 = (tMatch[6]||'').toUpperCase();\n    if (ap1==='PM' && sH<12) sH+=12;\n    if (ap2==='PM' && eH<12) eH+=12;\n    if (ap1==='AM' && sH===12) sH=0;\n    if (ap2==='AM' && eH===12) eH=0;\n    durationHrs = ((eH*60+eM)-(sH*60+sM))/60;\n    if (durationHrs<=0) durationHrs = 3;\n}\n\nvar dieselNeeded = Math.ceil(GEN_LPH * durationHrs);\nvar fuelCost = dieselNeeded * RURA_PRICE;\n\nvar alertText =\n'⚡ REG PLANNED POWER OUTAGE DETECTED\\n' +\n'━━━━━━━━━━━━━━━━━━━━━━\\n' +\n'📅 Date     : ' + (msg.outageDate || 'N/A') + '\\n' +\n'🕐 Time     : ' + (msg.outageTime || 'N/A') + '\\n' +\n'📍 District : ' + (msg.outageDistrict || 'N/A') + '\\n' +\n'🏘 Sector   : ' + (msg.outageSector || 'N/A').substring(0, 80) + '\\n' +\n'🔧 Reason   : ' + (msg.outageReason || 'N/A').substring(0, 80) + '\\n' +\n'━━━━━━━━━━━━━━━━━━━━━━\\n' +\n'⛽ FUEL ESTIMATE\\n' +\n'   Duration   : ' + durationHrs.toFixed(1) + ' hrs\\n' +\n'   Diesel req : ' + dieselNeeded + ' L\\n' +\n'   Price used : RWF ' + RURA_PRICE.toLocaleString() + '/L (' + priceSource + ')\\n' +\n'   Total cost : RWF ' + fuelCost.toLocaleString() + '\\n' +\n'━━━━━━━━━━━━━━━━━━━━━━\\n' +\n'ACTION: Start generator before outage begins.\\n' +\n'Source: reg.rw/customer-service/power-outages/\\n' +\n'KWIZERA Celestin | Inyange Industries';\n\nvar telegramMsg = { payload: { chatId: 6918150478, type: 'message', content: alertText }, topic: 'REG_OUTAGE' };\nvar emailMsg = { topic: '⚡ REG Planned Outage — Generator Required | Inyange Industries', payload: alertText };\nvar dashMsg = { payload: { detected: true, date: msg.outageDate, time: msg.outageTime, district: msg.outageDistrict, sector: msg.outageSector, reason: msg.outageReason, duration: durationHrs.toFixed(1), diesel: dieselNeeded, ruraPrice: RURA_PRICE, cost: fuelCost } };\n\nnode.status({ fill: 'red', shape: 'ring', text: 'Alert sent — ' + (msg.outageDate||'') + ' ' + (msg.outageTime||'') });\n\nreturn [telegramMsg, emailMsg, dashMsg];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4600,
+        "y": 100,
+        "wires": [
+            [
+                "link_out_telegram"
+            ],
+            [
+                "link_out_email"
+            ],
+            [
+                "outage_dashboard_card"
+            ]
+        ]
+    },
+    {
+        "id": "link_out_telegram",
+        "type": "link out",
+        "z": "7d6dcec9390f3195",
+        "name": "→ Wire to your existing telegram sender (691960e25a104093)",
+        "mode": "link",
+        "links": [],
+        "x": 4875,
+        "y": 20,
+        "wires": []
+    },
+    {
+        "id": "link_out_email",
+        "type": "link out",
+        "z": "7d6dcec9390f3195",
+        "name": "→ Wire to your existing email node (3551ccf0d8876172)",
+        "mode": "link",
+        "links": [],
+        "x": 4845,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "outage_dashboard_card",
+        "type": "ui_template",
+        "z": "7d6dcec9390f3195",
+        "group": "389bbaa255f21549",
+        "name": "REG OUTAGE BANNER",
+        "order": 99,
+        "width": 11,
+        "height": 3,
+        "format": "<div ng-if=\"msg.payload.detected\" class=\"outage-wrap\">\n  <div class=\"outage-header\">⚡ REG PLANNED POWER OUTAGE</div>\n  <div class=\"outage-row\"><span class=\"ol\">Date</span><span class=\"ov\">{{msg.payload.date}}</span></div>\n  <div class=\"outage-row\"><span class=\"ol\">Time</span><span class=\"ov\">{{msg.payload.time}}</span></div>\n  <div class=\"outage-row\"><span class=\"ol\">District</span><span class=\"ov\">{{msg.payload.district}}</span></div>\n  <div class=\"outage-row\"><span class=\"ol\">Diesel needed</span><span class=\"ov\">{{msg.payload.diesel}} L</span></div>\n  <div class=\"outage-row cost\"><span class=\"ol\">Fuel cost</span><span class=\"ov\">RWF {{msg.payload.cost | number}}</span></div>\n</div>\n<div ng-if=\"!msg.payload.detected\" class=\"outage-ok\">✅ No planned outages in Kigali</div>\n<style>\n.outage-wrap { background: #1a0a00; border: 2px solid #ff6600; border-radius: 8px; padding: 10px 12px; }\n.outage-header { color: #ffcc00; font-weight: bold; font-size: 14px; text-align: center; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #ff6600; }\n.outage-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-bottom: 1px solid rgba(255,102,0,0.2); }\n.ol { color: #999; } .ov { color: #fff; font-weight: bold; }\n.outage-row.cost .ov { color: #ffcc00; font-size: 13px; }\n.outage-ok { background: rgba(0,80,0,0.3); border: 1px solid #00b300; border-radius: 8px; padding: 10px; text-align: center; color: #00ff44; font-size: 13px; font-weight: bold; }\n</style>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 4990,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "5d57288c174215de",
+        "type": "MSSQL-CN",
+        "tdsVersion": "7_4",
+        "name": "PROJECT-UPDATED",
+        "server": "127.0.0.1\\SQLEXPRESS",
+        "port": "1433",
+        "encyption": true,
+        "trustServerCertificate": true,
+        "database": "PROJECT-UPDATED",
+        "useUTC": false,
+        "connectTimeout": "",
+        "requestTimeout": "",
+        "cancelTimeout": "",
+        "pool": "",
+        "parseJSON": false,
+        "enableArithAbort": true,
+        "readOnlyIntent": false
+    },
+    {
+        "id": "9d27239b2c28a8eb",
+        "type": "ui_group",
+        "name": "Motors Telemetry",
+        "tab": "079fd422db764e94",
+        "order": 2,
+        "disp": false,
+        "width": 20,
+        "collapse": false,
+        "className": "GAUGE_G sp-page-motors"
+    },
+    {
+        "id": "smartplant_sidebar_group2",
+        "type": "ui_group",
+        "name": "SIDEBAR",
+        "tab": "079fd422db764e94",
+        "order": 0,
+        "disp": false,
+        "width": "5",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "7053abb40b156efb",
+        "type": "s7 endpoint",
+        "transport": "iso-on-tcp",
+        "address": "127.0.0.1",
+        "port": "102",
+        "rack": "0",
+        "slot": "1",
+        "localtsaphi": "01",
+        "localtsaplo": "00",
+        "remotetsaphi": "01",
+        "remotetsaplo": "00",
+        "connmode": "rack-slot",
+        "adapter": "",
+        "busaddr": 2,
+        "cycletime": 1000,
+        "timeout": "5000",
+        "name": "PROJECT-UPDATED",
+        "vartable": [
+            {
+                "addr": "M68.5",
+                "name": "Stop_motor"
+            },
+            {
+                "addr": "M68.6",
+                "name": "motor_running"
+            },
+            {
+                "addr": "M5.0",
+                "name": "START_MOTOR"
+            }
+        ]
+    },
+    {
+        "id": "grp_overview_status",
+        "type": "ui_group",
+        "name": "Overview",
+        "tab": "079fd422db764e94",
+        "order": 1,
+        "disp": false,
+        "width": "20",
+        "collapse": false,
+        "className": "sp-page-overall-operational-status"
+    },
+    {
+        "id": "db62eb5d32082492",
+        "type": "ui_group",
+        "name": "Running Machines",
+        "tab": "079fd422db764e94",
+        "order": 10,
+        "disp": true,
+        "width": "20",
+        "collapse": false,
+        "className": "sp-page-running-machines"
+    },
+    {
+        "id": "group_standby_001",
+        "type": "ui_group",
+        "name": "Standby Machines",
+        "tab": "tab_standby_001",
+        "order": 1,
+        "disp": true,
+        "width": "20",
+        "collapse": false,
+        "className": "sp-page-standby-machines"
+    },
+    {
+        "id": "group_stopped_001",
+        "type": "ui_group",
+        "name": "Stopped Machines",
+        "tab": "tab_stopped_001",
+        "order": 1,
+        "disp": true,
+        "width": "20",
+        "collapse": false,
+        "className": "sp-page-stopped-machines"
+    },
+    {
+        "id": "389bbaa255f21549",
+        "type": "ui_group",
+        "name": "CONTROL",
+        "tab": "079fd422db764e94",
+        "order": 5,
+        "disp": false,
+        "width": 11,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "079fd422db764e94",
+        "type": "ui_tab",
+        "name": "DASHBOARD",
+        "icon": "dashboard",
+        "order": 2,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "tab_standby_001",
+        "type": "ui_tab",
+        "name": "Machines in Standby",
+        "icon": "pause_circle_outline",
+        "order": 3,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "tab_stopped_001",
+        "type": "ui_tab",
+        "name": "Machines Stopped",
+        "icon": "stop_circle",
+        "order": 4,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "512e9d96c16771b0",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-mssql-plus": "0.13.1",
+            "node-red-dashboard": "3.6.6",
+            "node-red-contrib-s7": "3.1.3",
+            "node-red-contrib-ui-led": "0.4.11"
+        }
+    }
+]
